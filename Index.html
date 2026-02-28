@@ -1,0 +1,390 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2685.1">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">&lt;!DOCTYPE html&gt;</p>
+<p class="p1">&lt;html lang="en"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;head&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta charset="UTF-8" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta name="theme-color" content="#e8799a" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;title&gt;Bambi's Tracker 🌸&lt;/title&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🌸&lt;/text&gt;&lt;/svg&gt;" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/react@18/umd/react.production.min.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/@babel/standalone/babel.min.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;style&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>* { margin: 0; padding: 0; box-sizing: border-box; }</p>
+<p class="p1"><span class="Apple-converted-space">      </span>body { background: linear-gradient(135deg,#fce4f0 0%,#f0e4f8 40%,#fce8f0 100%); min-height: 100vh; }</p>
+<p class="p1"><span class="Apple-converted-space">      </span>input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/style&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;/head&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;body&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div id="root"&gt;&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script type="text/babel"&gt;</p>
+<p class="p1">const { useState, useEffect } = React;</p>
+<p class="p1">const STORAGE_KEY = "bambi-tracker-data";</p>
+<p class="p1">const SYMPTOMS = ["🤕 Cramps","😴 Fatigue","🌊 Bloating","😤 Mood swings","🤢 Nausea","💆 Headache","🍫 Cravings"];</p>
+<p class="p1">const FLOW = ["Light","Medium","Heavy"];</p>
+<p class="p2"><br></p>
+<p class="p1">function pad(n){return String(n).padStart(2,"0");}</p>
+<p class="p1">function toDateStr(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}</p>
+<p class="p1">function fromDateStr(s){if(!s||typeof s!=="string")return new Date();const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);}</p>
+<p class="p2"><br></p>
+<p class="p1">function predictNext(cycles){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(!cycles.length)return null;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const sorted=[...cycles].sort((a,b)=&gt;fromDateStr(a.start)-fromDateStr(b.start));</p>
+<p class="p1"><span class="Apple-converted-space">  </span>let avg=28;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(sorted.length&gt;=2){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const gaps=[];</p>
+<p class="p1"><span class="Apple-converted-space">    </span>for(let i=1;i&lt;sorted.length;i++){</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const gap=Math.floor((fromDateStr(sorted[i].start)-fromDateStr(sorted[i-1].start))/86400000);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>gaps.push(gap);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const sg=[...gaps].sort((a,b)=&gt;a-b);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const median=sg[Math.floor(sg.length/2)];</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const filtered=gaps.filter(g=&gt;Math.abs(g-median)&lt;=10);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const valid=filtered.length?filtered:gaps;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>let ws=0,wt=0;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>valid.forEach((g,i)=&gt;{const w=i+1;ws+=g*w;wt+=w;});</p>
+<p class="p1"><span class="Apple-converted-space">    </span>avg=Math.round(ws/wt);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const lastStart=fromDateStr(sorted[sorted.length-1].start);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const next=new Date(lastStart);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>next.setDate(next.getDate()+avg);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return{date:next,avgCycle:avg,estimated:sorted.length&lt;2,debug:sorted.map(c=&gt;c.start)};</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function getPhase(cycles){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const today=new Date();today.setHours(0,0,0,0);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(!cycles.length)return"none";</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const sorted=[...cycles].sort((a,b)=&gt;new Date(b.start)-new Date(a.start));</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const last=sorted[0];</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const start=fromDateStr(last.start);start.setHours(0,0,0,0);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const end=last.end?fromDateStr(last.end):null;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(end)end.setHours(0,0,0,0);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(today&gt;=start&amp;&amp;(!end||today&lt;=end))return"period";</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const pred=predictNext(cycles);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(pred){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const daysUntil=Math.floor((pred.date-today)/86400000);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(daysUntil&gt;=0&amp;&amp;daysUntil&lt;=3)return"pre";</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(daysUntil&lt;0&amp;&amp;daysUntil&gt;=-7)return"post";</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return"normal";</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">const messages={</p>
+<p class="p1"><span class="Apple-converted-space">  </span>pre:[</p>
+<p class="p1"><span class="Apple-converted-space">    </span>{text:"Hey Bambi 🌸 your body's working hard right now. I see you, I love you, and there's a warm hug waiting whenever you need it.",from:"Bunny 🐰"},</p>
+<p class="p1"><span class="Apple-converted-space">    </span>{text:"Bunny's on standby with snacks, cuddles, and zero judgment. You've got this 💕",from:"Bunny 🐰"},</p>
+<p class="p1"><span class="Apple-converted-space">    </span>{text:"You're a little extra soft right now and that's perfectly okay. I love every version of you, Bambi 🦋",from:"Bunny 🐰"},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>],</p>
+<p class="p1"><span class="Apple-converted-space">  </span>period:[</p>
+<p class="p1"><span class="Apple-converted-space">    </span>{text:"You are so strong, even when it doesn't feel like it. I'm proud of you every single day, Bambi 💗",from:"Bunny 🐰"},</p>
+<p class="p1"><span class="Apple-converted-space">    </span>{text:"Rest if you need to. Eat what you want. I love every version of you — including this one 🌷",from:"Bunny 🐰"},</p>
+<p class="p1"><span class="Apple-converted-space">    </span>{text:"This too shall pass, and I'll be right here the whole time. Love you, Bambi 🌸",from:"Bunny 🐰"},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>],</p>
+<p class="p1"><span class="Apple-converted-space">  </span>post:[</p>
+<p class="p1"><span class="Apple-converted-space">    </span>{text:"You made it through another one, superstar 🌟 Bunny thinks you're incredible.",from:"Bunny 🐰"},</p>
+<p class="p1"><span class="Apple-converted-space">    </span>{text:"Feeling better? I hope so. Either way, you're my favorite person 🐾",from:"Bunny 🐰"},</p>
+<p class="p1"><span class="Apple-converted-space">  </span>],</p>
+<p class="p1"><span class="Apple-converted-space">  </span>normal:[{text:"Just checking in to say Bunny loves you so much, Bambi 🐇💕",from:"Bunny 🐰"}],</p>
+<p class="p1"><span class="Apple-converted-space">  </span>none:[{text:"Hey Bambi! Tap a date on the calendar to start tracking 🌸",from:"Bunny 🐰"}],</p>
+<p class="p1">};</p>
+<p class="p2"><br></p>
+<p class="p1">const labelStyle={display:"block",fontSize:13,fontWeight:600,color:"#b5688a",marginBottom:6,marginTop:4};</p>
+<p class="p1">const navBtn={background:"rgba(232,121,154,0.15)",border:"none",borderRadius:10,width:32,height:32,cursor:"pointer",color:"#b5688a",fontSize:20,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center"};</p>
+<p class="p2"><br></p>
+<p class="p1">function QuickLogPanel({confirm,onConfirm,onCancel}){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[flow,setFlow]=useState("Medium");</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[symptoms,setSymptoms]=useState([]);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>function toggleS(s){setSymptoms(ss=&gt;ss.includes(s)?ss.filter(x=&gt;x!==s):[...ss,s]);}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const startLabel=confirm.start?fromDateStr(confirm.start).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"";</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const endLabel=confirm.end&amp;&amp;confirm.end!==confirm.start?fromDateStr(confirm.end).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"";</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return(</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div style={{background:"rgba(255,255,255,0.85)",borderRadius:20,padding:20,backdropFilter:"blur(10px)",marginTop:12,border:"1.5px solid rgba(232,121,154,0.3)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;h3 style={{margin:"0 0 4px",color:"#b5688a",fontSize:16}}&gt;Log Period 🌸&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;p style={{margin:"0 0 14px",color:"#c9a0b4",fontSize:13}}&gt;{startLabel}{endLabel?` → ${endLabel}`:" (tap end date on calendar)"}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;label style={labelStyle}&gt;Flow&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style={{display:"flex",gap:8,marginBottom:14}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{FLOW.map(f=&gt;(</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button key={f} onClick={()=&gt;setFlow(f)} style={{flex:1,padding:"8px 0",borderRadius:12,border:`2px solid ${flow===f?"#e8799a":"transparent"}`,background:flow===f?"rgba(232,121,154,0.15)":"rgba(232,121,154,0.07)",color:"#b5688a",fontWeight:600,cursor:"pointer",fontSize:13}}&gt;{f}&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;label style={labelStyle}&gt;Symptoms&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:16}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{SYMPTOMS.map(s=&gt;(</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button key={s} onClick={()=&gt;toggleS(s)} style={{padding:"5px 10px",borderRadius:20,border:`1.5px solid ${symptoms.includes(s)?"#e8799a":"rgba(232,121,154,0.3)"}`,background:symptoms.includes(s)?"rgba(232,121,154,0.15)":"transparent",color:"#9a6882",fontSize:12,cursor:"pointer"}}&gt;{s}&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style={{display:"flex",gap:8}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;button onClick={()=&gt;onConfirm(flow,symptoms)} style={{flex:2,padding:"12px 0",background:"linear-gradient(135deg,#e8799a,#c06b8a)",color:"white",border:"none",borderRadius:14,fontSize:15,fontWeight:700,cursor:"pointer"}}&gt;Save 💕&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;button onClick={onCancel} style={{flex:1,padding:"12px 0",background:"rgba(232,121,154,0.1)",color:"#b5688a",border:"none",borderRadius:14,fontSize:15,fontWeight:600,cursor:"pointer"}}&gt;Cancel&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>);</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function CalendarView({cycles,today,onRangeSelected}){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[viewDate,setViewDate]=useState(new Date(today));</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[selecting,setSelecting]=useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[hoverDay,setHoverDay]=useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[confirm,setConfirm]=useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const year=viewDate.getFullYear(),month=viewDate.getMonth();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const firstDay=new Date(year,month,1).getDay();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const daysInMonth=new Date(year,month+1,0).getDate();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const periodDays=new Set();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>cycles.forEach(c=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const s=fromDateStr(c.start),e=c.end?fromDateStr(c.end):fromDateStr(c.start);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>for(let d=new Date(s);d&lt;=e;d.setDate(d.getDate()+1))</p>
+<p class="p1"><span class="Apple-converted-space">      </span>if(d.getMonth()===month&amp;&amp;d.getFullYear()===year)periodDays.add(d.getDate());</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const pred=predictNext(cycles);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const predDays=new Set();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if(pred){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>for(let i=0;i&lt;5;i++){</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const pd=new Date(pred.date);pd.setDate(pd.getDate()+i);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>if(pd.getMonth()===month&amp;&amp;pd.getFullYear()===year)predDays.add(pd.getDate());</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>function dateOfDay(day){return new Date(year,month,day);}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>function handleDayClick(day){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const clicked=dateOfDay(day);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(!selecting){setSelecting({start:clicked,end:null});setConfirm(null);}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>else if(!selecting.end){</p>
+<p class="p1"><span class="Apple-converted-space">      </span>if(clicked&lt;selecting.start){setSelecting({start:clicked,end:selecting.start});setConfirm({start:clicked,end:selecting.start});}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>else{setSelecting({start:selecting.start,end:clicked});setConfirm({start:selecting.start,end:clicked});}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}else{setSelecting({start:clicked,end:null});setConfirm(null);}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>function isInRange(day){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(!selecting?.start)return false;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const end=selecting.end||(hoverDay?dateOfDay(hoverDay):null);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(!end)return false;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const d=dateOfDay(day);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const[s,e]=selecting.start&lt;=end?[selecting.start,end]:[end,selecting.start];</p>
+<p class="p1"><span class="Apple-converted-space">    </span>return d&gt;=s&amp;&amp;d&lt;=e;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>function isRangeStart(day){return selecting?.start&amp;&amp;dateOfDay(day).getTime()===selecting.start.getTime();}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>function isRangeEnd(day){return selecting?.end&amp;&amp;dateOfDay(day).getTime()===selecting.end.getTime();}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>function handleConfirm(flow,symptoms){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(!confirm)return;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>onRangeSelected({start:toDateStr(confirm.start),end:toDateStr(confirm.end||confirm.start),flow,symptoms});</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setSelecting(null);setConfirm(null);setHoverDay(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const monthName=viewDate.toLocaleString("default",{month:"long",year:"numeric"});</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return(</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style={{background:"rgba(255,255,255,0.6)",borderRadius:20,padding:20,backdropFilter:"blur(10px)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button onClick={()=&gt;{const d=new Date(viewDate);d.setMonth(d.getMonth()-1);setViewDate(d);}} style={navBtn}&gt;‹&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;span style={{fontWeight:700,color:"#b5688a",fontSize:16}}&gt;{monthName}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button onClick={()=&gt;{const d=new Date(viewDate);d.setMonth(d.getMonth()+1);setViewDate(d);}} style={navBtn}&gt;›&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{!selecting&amp;&amp;&lt;p style={{textAlign:"center",fontSize:12,color:"#c9a0b4",margin:"0 0 10px"}}&gt;Tap a day to start selecting your period 🌸&lt;/p&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{selecting&amp;&amp;!selecting.end&amp;&amp;&lt;p style={{textAlign:"center",fontSize:12,color:"#e8799a",margin:"0 0 10px",fontWeight:600}}&gt;Now tap the end day 🌸&lt;/p&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:4,textAlign:"center"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>{["Su","Mo","Tu","We","Th","Fr","Sa"].map(d=&gt;(</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div key={d} style={{fontSize:11,color:"#c9a0b4",fontWeight:600,paddingBottom:4}}&gt;{d}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>{Array.from({length:firstDay}).map((_,i)=&gt;&lt;div key={`e${i}`}/&gt;)}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>{Array.from({length:daysInMonth}).map((_,i)=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const day=i+1;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const isToday=today.getDate()===day&amp;&amp;today.getMonth()===month&amp;&amp;today.getFullYear()===year;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const isPeriod=periodDays.has(day),isPred=predDays.has(day);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const inRange=isInRange(day),isStart=isRangeStart(day),isEnd=isRangeEnd(day);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>let bg="transparent",color="#7a5068",border="none";</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(isPeriod){bg="#e8799a";color="#fff";}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>else if(isPred){bg="rgba(232,121,154,0.2)";color="#b5688a";border="1.5px dashed #e8799a";}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(inRange){bg="rgba(232,121,154,0.25)";color="#b5688a";}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(isStart||isEnd){bg="#e8799a";color="#fff";border="none";}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(isToday&amp;&amp;!inRange&amp;&amp;!isStart&amp;&amp;!isEnd&amp;&amp;!isPeriod)border="2px solid #e8799a";</p>
+<p class="p1"><span class="Apple-converted-space">            </span>return(</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div key={day} onClick={()=&gt;handleDayClick(day)} onMouseEnter={()=&gt;selecting&amp;&amp;!selecting.end&amp;&amp;setHoverDay(day)} onMouseLeave={()=&gt;setHoverDay(null)}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>style={{width:32,height:32,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto",fontSize:13,fontWeight:isToday?700:400,background:bg,color,border,cursor:"pointer",transition:"all 0.15s"}}&gt;{day}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>);</p>
+<p class="p1"><span class="Apple-converted-space">          </span>})}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style={{display:"flex",gap:12,marginTop:12,fontSize:11,color:"#9a6882"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;span&gt;&lt;span style={{display:"inline-block",width:10,height:10,borderRadius:"50%",background:"#e8799a",marginRight:4}}/&gt;Period&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;span&gt;&lt;span style={{display:"inline-block",width:10,height:10,borderRadius:"50%",border:"1.5px dashed #e8799a",marginRight:4}}/&gt;Predicted&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>{confirm&amp;&amp;&lt;QuickLogPanel confirm={confirm} onConfirm={handleConfirm} onCancel={()=&gt;{setSelecting(null);setConfirm(null);setHoverDay(null);}}/&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>);</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function App(){</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[data,setData]=useState({cycles:[],symptoms:[],notes:[]});</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[tab,setTab]=useState("home");</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[showFries,setShowFries]=useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[showCranberry,setShowCranberry]=useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[friesAnswered,setFriesAnswered]=useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[cranberryDismissed,setCranberryDismissed]=useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const[messageIdx,setMessageIdx]=useState(0);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const today=new Date();today.setHours(0,0,0,0);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>useEffect(()=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>try{const r=localStorage.getItem(STORAGE_KEY);if(r)setData(JSON.parse(r));}catch{}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>},[]);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>useEffect(()=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">    </span>try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch{}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>},[data]);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const phase=getPhase(data.cycles);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const pred=predictNext(data.cycles);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const msgList=messages[phase]||messages.normal;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const currentMsg=msgList[messageIdx%msgList.length];</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>function handleRangeSelected({start,end,flow,symptoms}){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setData(d=&gt;({...d,cycles:[...d.cycles,{id:Date.now(),start,end,flow,symptoms,note:""}]}));</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const s=fromDateStr(start);s.setHours(0,0,0,0);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const e=end?fromDateStr(end):fromDateStr(start);e.setHours(0,0,0,0);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if(today&gt;=s&amp;&amp;today&lt;=e){</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setCranberryDismissed(false);setFriesAnswered(false);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setTimeout(()=&gt;setShowCranberry(true),400);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setTimeout(()=&gt;setShowFries(true),2200);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>function markPeriodToday(){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setData(d=&gt;({...d,cycles:[...d.cycles,{id:Date.now(),start:toDateStr(today),end:"",flow:"Medium",symptoms:[],note:""}]}));</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setCranberryDismissed(false);setFriesAnswered(false);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setTimeout(()=&gt;setShowCranberry(true),400);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setTimeout(()=&gt;setShowFries(true),2200);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>function markPeriodEnded(){</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setData(d=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const updated=[...d.cycles];</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const idx=updated.findIndex(c=&gt;!c.end||c.end==="");</p>
+<p class="p1"><span class="Apple-converted-space">      </span>if(idx!==-1)updated[idx]={...updated[idx],end:toDateStr(today)};</p>
+<p class="p1"><span class="Apple-converted-space">      </span>return{...d,cycles:updated};</p>
+<p class="p1"><span class="Apple-converted-space">    </span>});</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const phaseLabel={period:"🌸 Period",pre:"🌙 Coming Soon",post:"🌟 Recovery",normal:"✨ All Good",none:"🌸 Start Tracking"}[phase];</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const phaseColor={period:"#e8799a",pre:"#b08fc4",post:"#f4a7be",normal:"#a8d8b9",none:"#d4a8c7"}[phase];</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>return(</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div style={{minHeight:"100vh",background:"linear-gradient(135deg,#fce4f0 0%,#f0e4f8 40%,#fce8f0 100%)",fontFamily:"'Segoe UI',sans-serif",position:"relative"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>{showCranberry&amp;&amp;!cranberryDismissed&amp;&amp;(</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:100,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div style={{background:"white",borderRadius:24,padding:28,maxWidth:320,textAlign:"center",boxShadow:"0 20px 60px rgba(232,121,154,0.3)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div style={{fontSize:48}}&gt;🍒&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;h3 style={{color:"#b5688a",margin:"12px 0 8px"}}&gt;Reminder from Bunny!&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;p style={{color:"#9a6882",lineHeight:1.6}}&gt;Don't forget your &lt;strong&gt;cranberry juice&lt;/strong&gt;, Bambi 🌸 It helps so much during this time. Bunny loves you!&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button onClick={()=&gt;setCranberryDismissed(true)} style={{marginTop:16,background:"linear-gradient(135deg,#e8799a,#c96b8a)",color:"white",border:"none",borderRadius:14,padding:"10px 24px",cursor:"pointer",fontWeight:600,fontSize:15}}&gt;Thanks Bunny 💕&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>{showFries&amp;&amp;!friesAnswered&amp;&amp;(</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:100,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div style={{background:"white",borderRadius:24,padding:28,maxWidth:320,textAlign:"center",boxShadow:"0 20px 60px rgba(232,121,154,0.3)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div style={{fontSize:48}}&gt;🍟&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;h3 style={{color:"#b5688a",margin:"12px 0 8px"}}&gt;Hey Bambi 🐇&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;p style={{color:"#9a6882",lineHeight:1.6}}&gt;Do you need Bunny to get you &lt;strong&gt;fries&lt;/strong&gt;? You deserve ALL the fries right now 💕&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div style={{display:"flex",gap:10,marginTop:16,justifyContent:"center"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;button onClick={()=&gt;setFriesAnswered(true)} style={{background:"linear-gradient(135deg,#e8799a,#c96b8a)",color:"white",border:"none",borderRadius:14,padding:"10px 20px",cursor:"pointer",fontWeight:600,fontSize:15}}&gt;Yes please!! 🍟&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;button onClick={()=&gt;setFriesAnswered(true)} style={{background:"rgba(232,121,154,0.15)",color:"#b5688a",border:"none",borderRadius:14,padding:"10px 20px",cursor:"pointer",fontWeight:600,fontSize:15}}&gt;I'm okay 🥰&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style={{maxWidth:420,margin:"0 auto",padding:"0 16px 100px"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style={{textAlign:"center",paddingTop:40,paddingBottom:24}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div style={{fontSize:36}}&gt;🌸&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;h1 style={{margin:"8px 0 4px",fontSize:26,fontWeight:800,background:"linear-gradient(135deg,#e8799a,#b08fc4)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}&gt;Bambi's Tracker&lt;/h1&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;p style={{color:"#c9a0b4",fontSize:13,margin:0}}&gt;Just for you, with love from Bunny 🐰&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>{tab==="home"&amp;&amp;(</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div style={{display:"flex",flexDirection:"column",gap:16}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div style={{background:"rgba(255,255,255,0.7)",borderRadius:24,padding:24,backdropFilter:"blur(10px)",textAlign:"center",border:`2px solid ${phaseColor}22`}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div style={{display:"inline-block",background:`${phaseColor}22`,borderRadius:20,padding:"6px 18px",fontSize:14,fontWeight:700,color:phaseColor,marginBottom:12}}&gt;{phaseLabel}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{pred&amp;&amp;&lt;p style={{color:"#9a6882",fontSize:14,margin:"0 0 4px"}}&gt;Next period: &lt;strong&gt;{pred.date.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}&lt;/strong&gt;{pred.date&lt;today?" (log your next cycle! 🌸)":""}&lt;/p&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{pred&amp;&amp;&lt;p style={{color:"#c9a0b4",fontSize:12,margin:0}}&gt;{pred.estimated?"Est. avg cycle: 28 days (log more to refine 🌸)":`Avg cycle: ${pred.avgCycle} days`}&lt;/p&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{!pred&amp;&amp;&lt;p style={{color:"#c9a0b4",fontSize:13,margin:0}}&gt;Tap the calendar to start tracking 🌸&lt;/p&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{phase!=="period"&amp;&amp;(</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;button onClick={markPeriodToday} style={{width:"100%",padding:"16px 0",background:"linear-gradient(135deg,#e8799a,#c06b8a)",color:"white",border:"none",borderRadius:20,fontSize:17,fontWeight:700,cursor:"pointer",boxShadow:"0 8px 24px rgba(232,121,154,0.35)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>🌸 My Period Started Today</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{phase==="period"&amp;&amp;(</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;button onClick={markPeriodEnded} style={{width:"100%",padding:"16px 0",background:"linear-gradient(135deg,#b08fc4,#9070a8)",color:"white",border:"none",borderRadius:20,fontSize:17,fontWeight:700,cursor:"pointer",boxShadow:"0 8px 24px rgba(176,143,196,0.35)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>✨ My Period Ended Today</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div style={{background:"linear-gradient(135deg,rgba(232,121,154,0.15),rgba(176,143,196,0.15))",borderRadius:24,padding:20,border:"1.5px solid rgba(232,121,154,0.2)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div style={{fontSize:12,fontWeight:700,color:"#c9a0b4",marginBottom:8,textTransform:"uppercase",letterSpacing:1}}&gt;💌 Message from {currentMsg.from}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;p style={{color:"#7a5068",lineHeight:1.7,margin:"0 0 12px",fontSize:15}}&gt;"{currentMsg.text}"&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{msgList.length&gt;1&amp;&amp;&lt;button onClick={()=&gt;setMessageIdx(i=&gt;i+1)} style={{background:"transparent",border:"none",color:"#c9a0b4",fontSize:12,cursor:"pointer",padding:0}}&gt;another message ›&lt;/button&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;CalendarView cycles={data.cycles} today={today} onRangeSelected={handleRangeSelected}/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{data.cycles.length&gt;0&amp;&amp;(</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div style={{background:"rgba(255,255,255,0.6)",borderRadius:24,padding:20,backdropFilter:"blur(10px)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;h3 style={{margin:"0 0 12px",color:"#b5688a",fontSize:15}}&gt;Recent Cycles&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>{[...data.cycles].sort((a,b)=&gt;new Date(b.start)-new Date(a.start)).slice(0,3).map(c=&gt;(</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div key={c.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 0",borderBottom:"1px solid rgba(232,121,154,0.1)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>&lt;div style={{color:"#7a5068",fontSize:14,fontWeight:600}}&gt;{fromDateStr(c.start).toLocaleDateString("en-US",{month:"short",day:"numeric"})}{c.end?` – ${fromDateStr(c.end).toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:""}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>{c.symptoms?.length&gt;0&amp;&amp;&lt;div style={{fontSize:12,color:"#c9a0b4",marginTop:2}}&gt;{c.symptoms.slice(0,3).join(" · ")}&lt;/div&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;span style={{fontSize:12,color:"#e8799a",fontWeight:600}}&gt;{c.flow}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>)}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>{tab==="messages"&amp;&amp;(</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div style={{display:"flex",flexDirection:"column",gap:14}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;h2 style={{color:"#b5688a",margin:"0 0 4px"}}&gt;Love Notes from Bunny 🐰&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;p style={{color:"#c9a0b4",fontSize:13,margin:"0 0 8px"}}&gt;These appear automatically based on your cycle 💕&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{Object.entries(messages).filter(([k])=&gt;k!=="none").map(([ph,msgs])=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">              </span>const labels={period:"🌸 During Period",pre:"🌙 Before Period",post:"🌟 After Period",normal:"✨ Regular Days"};</p>
+<p class="p1"><span class="Apple-converted-space">              </span>return(</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div key={ph} style={{background:"rgba(255,255,255,0.65)",borderRadius:20,padding:18,backdropFilter:"blur(10px)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div style={{fontSize:12,fontWeight:700,color:"#c9a0b4",textTransform:"uppercase",letterSpacing:1,marginBottom:10}}&gt;{labels[ph]}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>{msgs.map((m,i)=&gt;(</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div key={i} style={{background:"rgba(232,121,154,0.08)",borderRadius:14,padding:"12px 14px",marginBottom:8,color:"#7a5068",fontSize:14,lineHeight:1.6}}&gt;"{m.text}"&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>})}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div style={{background:"linear-gradient(135deg,rgba(232,121,154,0.15),rgba(176,143,196,0.15))",borderRadius:20,padding:18,textAlign:"center"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div style={{fontSize:32,marginBottom:8}}&gt;🍒🍟&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;p style={{color:"#9a6882",fontSize:14,margin:0}}&gt;Bunny will also remind you about your &lt;strong&gt;cranberry juice&lt;/strong&gt; and ask if you need &lt;strong&gt;fries&lt;/strong&gt; during your period 🥰&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style={{position:"fixed",bottom:0,left:0,right:0,background:"rgba(255,255,255,0.85)",backdropFilter:"blur(20px)",display:"flex",justifyContent:"space-around",padding:"12px 0 20px",borderTop:"1px solid rgba(232,121,154,0.15)"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{[{id:"home",icon:"🏠",label:"Home"},{id:"messages",icon:"💌",label:"From Bunny"}].map(t=&gt;(</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button key={t.id} onClick={()=&gt;setTab(t.id)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:3}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;span style={{fontSize:22}}&gt;{t.icon}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;span style={{fontSize:11,fontWeight:600,color:tab===t.id?"#e8799a":"#c9a0b4"}}&gt;{t.label}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>);</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">ReactDOM.createRoot(document.getElementById("root")).render(&lt;App/&gt;);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;/body&gt;</p>
+<p class="p1">&lt;/html&gt;</p>
+</body>
+</html>
